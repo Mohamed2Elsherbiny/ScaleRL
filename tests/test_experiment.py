@@ -57,3 +57,26 @@ def test_config_to_dict_is_json_friendly(tmp_path):
     d = config_to_dict(exp.dqn)
     assert isinstance(d, dict)
     assert d["hidden_sizes"] == [32, 32]  # tuple -> list for JSON
+
+
+def test_ppo_config_loaded_from_yaml(tmp_path):
+    path = _write(
+        tmp_path,
+        """
+algo: ppo
+seed: 7
+ppo:
+  hidden_sizes: [128, 128]
+  learning_rate: 0.001
+  clip_eps: 0.15
+""",
+    )
+    exp = load_experiment(path)
+    assert exp.algo == "ppo"
+    assert exp.seed == 7
+    assert exp.ppo.hidden_sizes == (128, 128)
+    assert exp.ppo.learning_rate == 0.001
+    assert exp.ppo.clip_eps == 0.15
+    # Defaults preserved for unspecified fields.
+    assert exp.ppo.gamma == 0.95
+    assert exp.ppo.entropy_coef == 0.01

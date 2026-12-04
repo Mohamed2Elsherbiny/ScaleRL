@@ -1,0 +1,48 @@
+{
+  "traces": [
+    {
+      "name": "twitter-cache",
+      "uri": "traces/twitter_cache.bin.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE",
+      "role": "development",
+      "workload": "social-media"
+    },
+    {
+      "name": "cdn-edge",
+      "uri": "traces/cdn_edge.bin.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE",
+      "role": "heldout",
+      "workload": "cdn"
+    },
+    {
+      "name": "msr-cambridge",
+      "uri": "traces/msr_cambridge.bin.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE",
+      "role": "development",
+      "workload": "block-storage"
+    },
+    {
+      "name": "cloudphysics",
+      "uri": "traces/cloudphysics.bin.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE",
+      "role": "heldout",
+      "workload": "vm-block-storage"
+    }
+  ],
+  "cache_size_ratios": [0.05, 0.10, 0.20],
+  "algorithms": [
+    "LRU",
+    "LFU",
+    "ARC",
+    "LIRS",
+    "S3FIFO",
+    "GDSF",
+    "LeCaR",
+    "BeladySize"
+  ],
+  "window_size_requests": 25_000,
+  "window_warmup_requests": 2_500,
+  "max_windows": 20,
+  "bootstrap_samples": 2_000,
+  "bootstrap_seed": 42
+}

@@ -28,20 +28,30 @@ from scalerl.config import AgentConfig, DQNConfig, EnvConfig, TrainConfig
 from scalerl.dqn import DQNAgent
 from scalerl.env import ScaleRLCacheEnv
 from scalerl.experiment import ExperimentConfig, config_to_dict, load_experiment
+from scalerl.ppo import PPOAgent, PPOConfig
 from scalerl.tracking import ExperimentTracker
 
 
-def _build_agent(algo: str, agent_cfg, dqn_cfg, env_cfg, rng):
+def _build_agent(algo: str, agent_cfg, dqn_cfg, ppo_cfg, env_cfg, rng):
     if algo == "qlearning":
         return QLearningAgent(agent_cfg, rng=rng)
     if algo == "dqn":
         return DQNAgent(dqn_cfg, env_cfg=env_cfg, rng=rng)
-    raise ValueError(f"Unknown algo '{algo}'. Expected 'qlearning' or 'dqn'.")
+    if algo == "ppo":
+        return PPOAgent(ppo_cfg, env_cfg=env_cfg, rng=rng)
+    raise ValueError(f"Unknown algo '{algo}'. Expected 'qlearning', 'dqn', or 'ppo'.")
 
 
 def _model_path(train_cfg: TrainConfig) -> Path:
     model_dir = Path(train_cfg.model_dir)
-    name = train_cfg.model_name if train_cfg.algo == "qlearning" else train_cfg.dqn_model_name
+    if train_cfg.algo == "qlearning":
+        name = train_cfg.model_name
+    elif train_cfg.algo == "dqn":
+        name = train_cfg.dqn_model_name
+    elif train_cfg.algo == "ppo":
+        name = train_cfg.ppo_model_name
+    else:
+        name = train_cfg.model_name
     return model_dir / name
 
 
@@ -56,12 +66,13 @@ def train(
     env_cfg: EnvConfig,
     agent_cfg: AgentConfig,
     dqn_cfg: DQNConfig,
+    ppo_cfg: PPOConfig,
     make_plot: bool = True,
     tracker: ExperimentTracker | None = None,
 ) -> dict:
     rng = np.random.default_rng(train_cfg.seed)
     env = ScaleRLCacheEnv(env_cfg)
-    agent = _build_agent(train_cfg.algo, agent_cfg, dqn_cfg, env_cfg, rng)
+    agent = _build_agent(train_cfg.algo, agent_cfg, dqn_cfg, ppo_cfg, env_cfg, rng)
 
     state, _ = env.reset(seed=train_cfg.seed)
 
@@ -192,7 +203,7 @@ def _configs_from_args(args: argparse.Namespace):
             train_cfg = TrainConfig(**{**train_cfg.__dict__, "total_steps": args.steps})
         if args.model_dir is not None:
             train_cfg = TrainConfig(**{**train_cfg.__dict__, "model_dir": args.model_dir})
-        return train_cfg, exp.env, exp.agent, exp.dqn, exp.name
+        return train_cfg, exp.env, exp.agent, exp.dqn, exp.ppo, exp.name
 
     train_cfg = TrainConfig(
         algo=args.algo,
@@ -200,12 +211,12 @@ def _configs_from_args(args: argparse.Namespace):
         seed=args.seed,
         model_dir=args.model_dir or TrainConfig.model_dir,
     )
-    return train_cfg, EnvConfig(), AgentConfig(), DQNConfig(), f"{args.algo}-cli"
+    return train_cfg, EnvConfig(), AgentConfig(), DQNConfig(), PPOConfig(), f"{args.algo}-cli"
 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Train a ScaleRL agent.")
-    p.add_argument("--algo", choices=["qlearning", "dqn"], default="qlearning")
+    p.add_argument("--algo", choices=["qlearning", "dqn", "ppo"], default="qlearning")
     p.add_argument("--config", type=str, default=None, help="YAML experiment config.")
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--seed", type=int, default=TrainConfig.seed)
@@ -218,16 +229,22 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = _parse_args()
-    train_cfg, env_cfg, agent_cfg, dqn_cfg, run_name = _configs_from_args(args)
+    train_cfg, env_cfg, agent_cfg, dqn_cfg, ppo_cfg, run_name = _configs_from_args(args)
 
     tracker = None
     if args.track or args.mlflow:
+        if train_cfg.algo == "qlearning":
+            agent_cfg_for_track = agent_cfg
+        elif train_cfg.algo == "dqn":
+            agent_cfg_for_track = dqn_cfg
+        else:  # ppo
+            agent_cfg_for_track = ppo_cfg
         params = {
             "algo": train_cfg.algo,
             "seed": train_cfg.seed,
             "total_steps": train_cfg.total_steps,
             "env": config_to_dict(env_cfg),
-            "agent": config_to_dict(agent_cfg if train_cfg.algo == "qlearning" else dqn_cfg),
+            "agent": config_to_dict(agent_cfg_for_track),
         }
         tracker = ExperimentTracker(run_name, params, use_mlflow=args.mlflow)
 
@@ -236,6 +253,7 @@ def main() -> None:
         env_cfg,
         agent_cfg,
         dqn_cfg,
+        ppo_cfg,
         make_plot=not args.no_plot,
         tracker=tracker,
     )

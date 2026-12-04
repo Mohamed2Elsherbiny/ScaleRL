@@ -24,7 +24,7 @@ jobs:
           pip install ruff
 
       - name: Lint (ruff)
-        run: ruff check scalerl train.py evaluate.py server.py tests
+        run: ruff check scalerl train.py evaluate.py benchmark_traces.py server.py tests
 
       - name: Run tests
         run: pytest -q
@@ -33,7 +33,30 @@ jobs:
         run: |
           python train.py --algo qlearning --steps 20000 --seed 42 --no-plot
           python train.py --algo dqn --steps 8000 --seed 42 --no-plot
-          python evaluate.py --episodes 20 --seed 2024 --no-plot
+          python train.py --algo ppo --steps 8000 --seed 42 --no-plot
+          python evaluate.py --episodes 20 --seed 2024 --no-plot --seeds 3 --bandit
+
+      - name: CI regression gate
+        run: |
+          python - <<'EOF'
+          import json, sys
+          from pathlib import Path
+          results = json.loads(Path("artifacts/benchmark_results.json").read_text())
+          failures = []
+          for name, m in results.items():
+              overflow = m.get("memory_overflow_rate_pct", 0)
+              if overflow > 5.0:
+                  failures.append(f"{name}: overflow {overflow:.1f}% > 5%")
+              mean_lat = m.get("mean_latency_ms", 0)
+              if mean_lat > 500.0:
+                  failures.append(f"{name}: mean latency {mean_lat:.1f}ms > 500ms")
+          if failures:
+              print("REGRESSION GATE FAILED:")
+              for f in failures:
+                  print(f"  - {f}")
+              sys.exit(1)
+          print("Regression gate passed: all policies within SLO thresholds.")
+          EOF
 
   docker:
     name: Docker build

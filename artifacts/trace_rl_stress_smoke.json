@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "train_steps": 5000,
+  "cache_size_ratio": 0.01,
+  "warmup_steps": 5000,
+  "episode_steps": 100000,
+  "development_cache_size_bytes": 56276305,
+  "heldout_cache_size_bytes": 185571020,
+  "development": {
+    "trace": "msr_hm_0",
+    "role": "development",
+    "requests": 100000,
+    "hits": 63455,
+    "hit_rate_pct": 63.455,
+    "reward": 61627.74999996149
+  },
+  "heldout": {
+    "trace": "cloudphysics_w105",
+    "role": "heldout",
+    "requests": 100000,
+    "hits": 37449,
+    "hit_rate_pct": 37.449,
+    "reward": 34321.45000000938
+  },
+  "baseline_comparison": {
+    "development": {
+      "LRU": {
+        "requests": 100000,
+        "hits": 63618,
+        "hit_rate_pct": 63.618,
+        "reward": 61798.899999961446
+      },
+      "LFU": {
+        "requests": 100000,
+        "hits": 65156,
+        "hit_rate_pct": 65.156,
+        "reward": 63413.79999996767
+      },
+      "FIFO": {
+        "requests": 100000,
+        "hits": 61985,
+        "hit_rate_pct": 61.985,
+        "reward": 60084.24999996061
+      },
+      "SIZE": {
+        "requests": 100000,
+        "hits": 61192,
+        "hit_rate_pct": 61.192,
+        "reward": 59251.59999996491
+      }
+    },
+    "heldout": {
+      "LRU": {
+        "requests": 100000,
+        "hits": 37449,
+        "hit_rate_pct": 37.449,
+        "reward": 34321.45000000938
+      },
+      "LFU": {
+        "requests": 100000,
+        "hits": 37787,
+        "hit_rate_pct": 37.787,
+        "reward": 34676.35000000914
+      },
+      "FIFO": {
+        "requests": 100000,
+        "hits": 36689,
+        "hit_rate_pct": 36.689,
+        "reward": 33523.45000000995
+      },
+      "SIZE": {
+        "requests": 100000,
+        "hits": 35196,
+        "hit_rate_pct": 35.196,
+        "reward": 31955.80000002609
+      }
+    }
+  },
+  "comparison_diagnostics": {
+    "development_baseline_spread_pct": 3.9640000000000057,
+    "heldout_baseline_spread_pct": 2.591000000000001,
+    "sufficient_policy_separation": true
+  },
+  "model_path": "artifacts/trace_q_table_stress.npy"
+}

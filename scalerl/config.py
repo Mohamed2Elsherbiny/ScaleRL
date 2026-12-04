@@ -47,6 +47,17 @@ class EnvConfig:
 
 
 @dataclass(frozen=True)
+class TraceEnvConfig:
+    """Configuration for a real-trace cache eviction environment."""
+
+    cache_size_bytes: int = 1_000_000
+    max_steps: int = 25_000
+    warmup_steps: int = 2_500
+    hit_reward: float = 1.0
+    miss_penalty: float = -0.05
+
+
+@dataclass(frozen=True)
 class AgentConfig:
     """Tabular Q-learning agent hyperparameters and discretization grid."""
 
@@ -108,6 +119,7 @@ class TrainConfig:
     model_dir: str = "artifacts"
     model_name: str = "q_table.npy"
     dqn_model_name: str = "dqn.pt"
+    ppo_model_name: str = "ppo.pt"
     metadata_name: str = "model_meta.json"
     curve_name: str = "learning_curve.png"
 

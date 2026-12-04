@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "train_steps": 50000,
+  "cache_size_ratio": 0.1,
+  "development_cache_size_bytes": 562763059,
+  "heldout_cache_size_bytes": 1855710208,
+  "development": {
+    "trace": "msr_hm_0",
+    "role": "development",
+    "requests": 25000,
+    "hits": 12186,
+    "hit_rate_pct": 48.744,
+    "reward": 11545.300000000097
+  },
+  "heldout": {
+    "trace": "cloudphysics_w105",
+    "role": "heldout",
+    "requests": 25000,
+    "hits": 5842,
+    "hit_rate_pct": 23.368,
+    "reward": 4884.099999996607
+  },
+  "model_path": "artifacts/trace_q_table.npy"
+}

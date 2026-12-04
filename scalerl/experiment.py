@@ -23,6 +23,7 @@ from typing import Any
 import yaml
 
 from scalerl.config import AgentConfig, DQNConfig, EnvConfig, TrainConfig
+from scalerl.ppo import PPOConfig
 
 
 def _build(cls, overrides: dict[str, Any] | None):
@@ -49,6 +50,7 @@ class ExperimentConfig:
     env: EnvConfig
     agent: AgentConfig
     dqn: DQNConfig
+    ppo: PPOConfig
     name: str = "experiment"
 
 
@@ -62,6 +64,7 @@ def load_experiment(path: str | Path) -> ExperimentConfig:
     env = _build(EnvConfig, raw.get("env"))
     agent = _build(AgentConfig, raw.get("agent"))
     dqn = _build(DQNConfig, raw.get("dqn"))
+    ppo = _build(PPOConfig, raw.get("ppo"))
 
     # Top-level training keys (algo/seed/total_steps/...) feed TrainConfig.
     train_overrides = dict(raw.get("train", {}))
@@ -73,7 +76,14 @@ def load_experiment(path: str | Path) -> ExperimentConfig:
     train = _build(TrainConfig, train_overrides)
 
     return ExperimentConfig(
-        algo=algo, seed=seed, train=train, env=env, agent=agent, dqn=dqn, name=name
+        algo=algo,
+        seed=seed,
+        train=train,
+        env=env,
+        agent=agent,
+        dqn=dqn,
+        ppo=ppo,
+        name=name,
     )
 
 

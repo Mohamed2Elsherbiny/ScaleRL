@@ -1,0 +1,25 @@
+{
+  "traces": [
+    {
+      "name": "msr_hm_0",
+      "role": "development",
+      "workload": "Microsoft Cambridge block storage",
+      "uri": "s3://cache-datasets/cache_dataset_oracleGeneral/2007_msr/msr_hm_0.oracleGeneral.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE"
+    },
+    {
+      "name": "cloudphysics_w105",
+      "role": "heldout",
+      "workload": "CloudPhysics VM block storage",
+      "uri": "s3://cache-datasets/cache_dataset_oracleGeneral/2015_cloudphysics/w105.oracleGeneral.bin.zst",
+      "trace_type": "ORACLE_GENERAL_TRACE"
+    }
+  ],
+  "cache_size_ratios": [0.01, 0.05, 0.1],
+  "algorithms": ["LRU", "LFU", "ARC", "LIRS", "S3FIFO", "GDSF", "LeCaR", "BeladySize"],
+  "window_size_requests": 25000,
+  "window_warmup_requests": 2500,
+  "max_windows": 20,
+  "bootstrap_samples": 2000,
+  "bootstrap_seed": 42
+}

@@ -21,3 +21,4 @@ artifacts/qlearning_meta.json
 artifacts/dqn_meta.json
 artifacts/benchmark_results.json
 artifacts/benchmark_results.csv
+artifacts/trace_benchmark_results.json
