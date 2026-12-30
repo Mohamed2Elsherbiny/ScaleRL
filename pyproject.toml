@@ -7,5 +7,7 @@ select = ["E", "F", "W", "I", "UP", "B"]
 ignore = ["E501"]  # line length handled by formatter; long strings are fine
 
 [tool.ruff.lint.per-file-ignores]
-# importorskip("torch") must run before importing torch-dependent modules.
+# importorskip(...) must run before importing optional-dependency modules.
 "tests/test_dqn.py" = ["E402"]
+"tests/test_ppo.py" = ["E402"]
+"tests/test_lightgbm_baseline.py" = ["E402"]

@@ -3,13 +3,13 @@
 from scalerl.agent import QLearningAgent
 from scalerl.bandit import LinUCBBandit
 from scalerl.baselines import IdlePolicy, LRUCacheSimulator, ThresholdHeuristicPolicy
+from scalerl.baselines_lightgbm import LightGBMBeladyImitator, LightGBMConfig
 from scalerl.config import AgentConfig, DQNConfig, EnvConfig, TraceEnvConfig, TrainConfig
 from scalerl.dqn import DQNAgent
 from scalerl.env import ScaleRLCacheEnv
 from scalerl.ppo import PPOAgent, PPOConfig
 from scalerl.safety import SafeController, SafetyConfig
 from scalerl.stats import PolicySummary, aggregate_per_seed, bootstrap_ci, iqm
-from scalerl.baselines_lightgbm import LightGBMBeladyImitator, LightGBMConfig
 from scalerl.trace_agent import (
     TraceAgentConfig,
     TraceDQNAgent,

@@ -18,8 +18,6 @@ from pathlib import Path
 
 import numpy as np
 
-from scalerl.config import ACTION_NAMES
-
 
 @dataclass(frozen=True)
 class LinUCBConfig:

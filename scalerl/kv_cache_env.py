@@ -30,15 +30,13 @@ except ImportError:  # pragma: no cover
     spaces = None
     _GYM_AVAILABLE = False
 
-from scalerl.config import EnvConfig  # reused for generic fields if needed
-
 
 _BASE = gym.Env if _GYM_AVAILABLE else object
 
 ACTION_NAMES = ("ADMIT", "EVICT_COLD", "EVICT_HOT", "THROTTLE")
 
 
-class KVCacheEnv(_Base):
+class KVCacheEnv(_BASE):
     """Single-node LLM KV-cache controller modeled as a Gymnasium env.
 
     State (continuous, Box, 6 dims):
@@ -193,3 +191,35 @@ class KVCacheEnv(_Base):
         return obs, float(reward), terminated, truncated, info
 
     def _observation(self) -> np.ndarray:
+        window = 50
+        eviction_scale = max(1, self.cache_blocks // 8)
+        admit_scale = max(1, self.max_queue)
+        obs = np.array(
+            [
+                self.kv_used / max(1, self.cache_blocks),
+                self.queue_length / max(1, self.max_queue),
+                self.ttft_pressure,
+                min(
+                    1.0,
+                    sum(self._eviction_window) / (window * eviction_scale),
+                ),
+                min(
+                    1.0,
+                    sum(self._admit_window) / (window * admit_scale),
+                ),
+                self.step_count / max(1, self.max_steps),
+            ],
+            dtype=np.float32,
+        )
+        return np.clip(obs, 0.0, 1.0)
+
+    def _info(self) -> dict[str, Any]:
+        return {
+            "step": self.step_count,
+            "kv_utilization": self.kv_used / max(1, self.cache_blocks),
+            "queue_length": self.queue_length,
+            "ttft_pressure": self.ttft_pressure,
+            "ttft_ms": self.ttft_pressure * self.ttft_slo_ms * 2.0,
+            "recent_evictions": self.recent_evictions,
+            "recent_admits": self.recent_admits,
+        }

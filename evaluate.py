@@ -26,15 +26,14 @@ from pathlib import Path
 import numpy as np
 
 from scalerl.agent import QLearningAgent
+from scalerl.bandit import LinUCBBandit, LinUCBConfig
 from scalerl.baselines import IdlePolicy, ThresholdHeuristicPolicy
 from scalerl.config import AgentConfig, DQNConfig, EnvConfig, TrainConfig
 from scalerl.env import ScaleRLCacheEnv
 from scalerl.stats import (
     PolicySummary,
     aggregate_per_seed,
-    relative_improvement,
 )
-from scalerl.bandit import LinUCBBandit, LinUCBConfig
 
 
 def run_policy(

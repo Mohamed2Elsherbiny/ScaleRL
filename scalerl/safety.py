@@ -16,8 +16,8 @@ production-safe system.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import numpy as np
 
@@ -42,8 +42,8 @@ class SafeController:
         self,
         agent,
         config: SafetyConfig | None = None,
-        safe_policy: Optional[Callable[[np.ndarray], int]] = None,
-        rng: Optional[np.random.Generator] = None,
+        safe_policy: Callable[[np.ndarray], int] | None = None,
+        rng: np.random.Generator | None = None,
     ):
         self.agent = agent
         self.cfg = config or SafetyConfig()
@@ -97,7 +97,7 @@ class SafeController:
     # ------------------------------------------------------------------ #
     def _allowed_actions(self, state: np.ndarray) -> set[int]:
         """Return the set of actions allowed by hard constraints."""
-        _, memory, latency = float(state[0]), float(state[1]), float(state[2])
+        memory = float(state[1])
         allowed = set(range(len(ACTION_NAMES)))
 
         if memory >= self.cfg.mask_idle_above_memory:

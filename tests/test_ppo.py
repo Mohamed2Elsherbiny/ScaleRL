@@ -5,7 +5,6 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from scalerl.config import EnvConfig
 from scalerl.ppo import PPOAgent, PPOConfig
 
 

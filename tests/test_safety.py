@@ -1,7 +1,6 @@
 """Tests for the safety constraint wrapper (scalerl.safety)."""
 
 import numpy as np
-import pytest
 
 from scalerl.safety import SafeController, SafetyConfig
 
@@ -46,7 +45,7 @@ def test_safety_passes_through_when_safe():
     agent = _DummyAgent()
     ctrl = SafeController(
         agent,
-        SafetyConfig(latency_spike_threshold=1000.0, mask_idle_above_memory=5.0),
+        SafetyConfig(latency_spike_threshold=1000.0, mask_idle_above_memory=50.0),
     )
     state = np.array([50.0, 30.0, 1000.0])
     action = ctrl.get_action(state, explore=False)

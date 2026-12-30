@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 
@@ -69,9 +68,9 @@ class LightGBMBeladyImitator:
         self,
         observations: np.ndarray,
         actions: np.ndarray,
-        valid_observations: Optional[np.ndarray] = None,
-        valid_actions: Optional[np.ndarray] = None,
-    ) -> "LightGBMBeladyImitator":
+        valid_observations: np.ndarray | None = None,
+        valid_actions: np.ndarray | None = None,
+    ) -> LightGBMBeladyImitator:
         lgb = self._import_lightgbm()
 
         X = np.asarray(observations, dtype=np.float32)
@@ -113,7 +112,6 @@ class LightGBMBeladyImitator:
     def predict(self, observation: np.ndarray) -> int:
         if not self._fitted:
             raise RuntimeError("Model not fitted. Call fit() first.")
-        lgb = self._import_lightgbm()
         X = np.asarray(observation, dtype=np.float32).reshape(1, -1)
         pred = self._model.predict(X, num_iteration=self._model.best_iteration)
         return int(np.argmax(pred))
@@ -152,7 +150,7 @@ class LightGBMBeladyImitator:
         self._fitted = True
 
     @classmethod
-    def from_file(cls, path: str | Path) -> "LightGBMBeladyImitator":
+    def from_file(cls, path: str | Path) -> LightGBMBeladyImitator:
         instance = cls()
         instance.load(path)
         return instance

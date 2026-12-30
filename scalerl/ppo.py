@@ -132,6 +132,7 @@ class PPOAgent:
 
         self.rollout = RolloutBuffer()
         self._steps_in_rollout = 0
+        self._pending: dict[str, float | int] | None = None
 
         # Running reward normalization (helps stability across env scales).
         self.returns_mean = 0.0
@@ -144,9 +145,16 @@ class PPOAgent:
     def get_action(self, state: np.ndarray, explore: bool = True) -> int:
         obs = torch.as_tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
         with torch.no_grad():
-            action, log_prob, _, value = self.policy.get_action_and_value(obs)
+            logits, value = self.policy.forward(obs)
+            dist = torch.distributions.Categorical(logits=logits)
+            if explore:
+                action = dist.sample()
+            else:
+                action = torch.argmax(logits, dim=-1)
+            log_prob = dist.log_prob(action)
         # Store for the learn() call that follows.
         self._pending = {
+            "action": int(action.item()),
             "log_prob": float(log_prob.item()),
             "value": float(value.item()),
         }
@@ -161,12 +169,31 @@ class PPOAgent:
         done: bool,
     ) -> None:
         """Store a transition; trigger a PPO update when the rollout is full."""
+        pending = self._pending
+        if pending is not None and int(pending.get("action", -1)) == int(action):
+            log_prob = float(pending["log_prob"])
+            value = float(pending["value"])
+        else:
+            obs = torch.as_tensor(
+                np.asarray(state, dtype=np.float32), device=self.device
+            ).unsqueeze(0)
+            action_tensor = torch.as_tensor(
+                [int(action)], dtype=torch.long, device=self.device
+            )
+            with torch.no_grad():
+                _, log_prob_t, _, value_t = self.policy.get_action_and_value(
+                    obs, action_tensor
+                )
+            log_prob = float(log_prob_t.item())
+            value = float(value_t.item())
+        self._pending = None
+
         self.rollout.states.append(np.asarray(state, dtype=np.float32))
         self.rollout.actions.append(int(action))
         self.rollout.rewards.append(float(reward))
         self.rollout.dones.append(bool(done))
-        self.rollout.log_probs.append(self._pending["log_prob"])
-        self.rollout.values.append(self._pending["value"])
+        self.rollout.log_probs.append(log_prob)
+        self.rollout.values.append(value)
         self._steps_in_rollout += 1
 
         if self._steps_in_rollout >= self.cfg.rollout_steps:
@@ -299,7 +326,7 @@ class PPOAgent:
         path: str | Path,
         config: PPOConfig | None = None,
         env_cfg: EnvConfig | None = None,
-    ) -> "PPOAgent":
+    ) -> PPOAgent:
         agent = cls(config=config, env_cfg=env_cfg)
         agent.load(path)
         return agent
