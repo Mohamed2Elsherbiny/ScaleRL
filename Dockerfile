@@ -5,6 +5,7 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -20,6 +21,11 @@ RUN python train.py --steps 400000 --seed 42 --no-plot
 FROM python:3.11-slim AS runner
 
 WORKDIR /app
+
+# libcachesim (optional trace-replay dependency) needs GLib at runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /root/.local /root/.local
 COPY --from=builder /app/artifacts ./artifacts

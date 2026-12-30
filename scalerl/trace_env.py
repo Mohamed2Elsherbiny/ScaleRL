@@ -20,14 +20,23 @@ except ImportError:
     spaces = None
     _GYM_AVAILABLE = False
 
-import libcachesim as lcs
-import zstandard
-
 from scalerl.config import TraceEnvConfig
 
 _Base = gym.Env if _GYM_AVAILABLE else object
 
 ACTION_NAMES = ("LRU", "LFU", "FIFO", "SIZE")
+
+
+def _require_libcachesim():
+    """Import libcachesim only when trace replay actually needs it."""
+    try:
+        import libcachesim as lcs
+    except ImportError as exc:
+        raise ImportError(
+            "libcachesim is required for trace replay. Install it with "
+            "`pip install libcachesim` (and system GLib if needed)."
+        ) from exc
+    return lcs
 
 
 class TraceCacheEnv(_Base):
@@ -50,6 +59,7 @@ class TraceCacheEnv(_Base):
         if reader is None:
             if trace_uri is None:
                 raise ValueError("Provide reader or trace_uri")
+            lcs = _require_libcachesim()
             source = lcs.TraceReader(
                 trace=trace_uri,
                 trace_type=getattr(lcs.TraceType, trace_type),
@@ -57,6 +67,12 @@ class TraceCacheEnv(_Base):
             )
             source_path = Path(source.trace_path)
             if source.is_zstd_file:
+                try:
+                    import zstandard
+                except ImportError as exc:
+                    raise ImportError(
+                        "zstandard is required to decompress compressed traces."
+                    ) from exc
                 self._tempdir = tempfile.TemporaryDirectory(prefix="scalerl-trace-env-")
                 decompressed = Path(self._tempdir.name) / "trace.bin"
                 with source_path.open("rb") as compressed, decompressed.open("wb") as raw:

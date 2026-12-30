@@ -16,8 +16,6 @@ from scalerl.trace_agent import (
     TraceDQNConfig,
     TraceQLearningAgent,
 )
-from scalerl.trace_env import ACTION_NAMES as TRACE_ACTION_NAMES
-from scalerl.trace_env import TraceCacheEnv
 
 __all__ = [
     "AgentConfig",
@@ -51,3 +49,18 @@ __all__ = [
 ]
 
 __version__ = "2.1.0"
+
+
+def __getattr__(name: str):
+    """Lazily load trace-replay exports so optional trace deps stay optional."""
+    if name in {"TraceCacheEnv", "TRACE_ACTION_NAMES"}:
+        from scalerl import trace_env
+
+        value = (
+            trace_env.TraceCacheEnv
+            if name == "TraceCacheEnv"
+            else trace_env.ACTION_NAMES
+        )
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
