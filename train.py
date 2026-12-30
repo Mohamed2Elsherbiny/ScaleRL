@@ -61,6 +61,12 @@ def _agent_diag(agent, algo: str) -> dict:
     return {"num_parameters": agent.num_parameters}
 
 
+def _agent_epsilon(agent) -> float | None:
+    """Return the agent's exploration epsilon, if the algorithm uses one."""
+    epsilon = getattr(agent, "epsilon", None)
+    return float(epsilon) if epsilon is not None else None
+
+
 def train(
     train_cfg: TrainConfig,
     env_cfg: EnvConfig,
@@ -101,14 +107,19 @@ def train(
         if steps_done % train_cfg.eval_every_steps == 0:
             recent = episode_rewards[-20:] if episode_rewards else [0.0]
             avg = float(np.mean(recent))
+            epsilon = _agent_epsilon(agent)
+            epsilon_str = f"epsilon={epsilon:.3f} " if epsilon is not None else ""
             print(
                 f"[{train_cfg.algo:>9}][{steps_done:>7}/{train_cfg.total_steps}] "
                 f"episodes={len(episode_rewards):>4} "
-                f"epsilon={agent.epsilon:.3f} "
+                f"{epsilon_str}"
                 f"avg_reward(last20)={avg:+.1f}"
             )
             if tracker is not None:
-                tracker.log(steps_done, avg_reward_last20=avg, epsilon=agent.epsilon)
+                metrics = {"avg_reward_last20": avg}
+                if epsilon is not None:
+                    metrics["epsilon"] = epsilon
+                tracker.log(steps_done, **metrics)
 
     elapsed = time.time() - start
 
@@ -116,18 +127,25 @@ def train(
     agent.save(model_path)
 
     final_avg = float(np.mean(episode_rewards[-50:])) if episode_rewards else 0.0
+    final_epsilon = _agent_epsilon(agent)
+    if train_cfg.algo == "qlearning":
+        active_agent_cfg = agent_cfg
+    elif train_cfg.algo == "dqn":
+        active_agent_cfg = dqn_cfg
+    else:
+        active_agent_cfg = ppo_cfg
     meta = {
         "version": 3,
         "algo": train_cfg.algo,
         "seed": train_cfg.seed,
         "total_steps": train_cfg.total_steps,
         "episodes": len(episode_rewards),
-        "final_epsilon": round(agent.epsilon, 4),
+        "final_epsilon": round(final_epsilon, 4) if final_epsilon is not None else None,
         "final_avg_reward_last50": round(final_avg, 2),
         "train_seconds": round(elapsed, 1),
         "model_path": str(model_path),
         **_agent_diag(agent, train_cfg.algo),
-        "agent_config": (agent_cfg.__dict__ if train_cfg.algo == "qlearning" else dqn_cfg.__dict__),
+        "agent_config": active_agent_cfg.__dict__,
         "env_config": env_cfg.__dict__,
     }
     # Write both a stable name (last run) and an algo-specific name so the
